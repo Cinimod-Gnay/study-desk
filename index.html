@@ -87,7 +87,7 @@ html[data-desk=words] #progress{font-variant-numeric:tabular-nums;color:var(--mu
 }
 
 </style><header><a href="#home" class=brand><b>▤</b>复习台</a><nav aria-label="科目"></nav><button id="cloud" type="button">登录同步</button></header>
-<dialog id="account"><form id="credentials"><h2>复习进度同步</h2><p id="syncState" role="status">两台设备登录同一账号，即可接着复习。</p><div id="fields"><label>邮箱<input required type="email" autocomplete="email" name="email"></label><label>密码<input required type="password" autocomplete="current-password" name="pass"></label><button value="login">登录</button> <button value="signup">注册并同步</button></div><button type="button" id="logout" hidden>退出账号</button> <button type="button" id="dismiss">关闭</button></form></dialog>
+<dialog id="account"><form id="credentials"><h2>复习进度同步</h2><p id="syncState" role="status">两台设备登录同一账号，即可接着复习。</p><div id="fields"><label>邮箱<input required type="email" autocomplete="email" name="email"></label><label>密码<input required type="password" autocomplete="current-password" name="pass"></label><button value="login">登录</button> <button value="signup">注册并同步</button> <button type="button" id="reset-password">忘记密码</button></div><button type="button" id="logout" hidden>退出账号</button> <button type="button" id="dismiss">关闭</button></form></dialog>
 <style>#cloud,#account button{border:1px solid #bbcdc8;background:white;color:#24574e;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}#cloud{white-space:nowrap;font-size:13px;flex:none}#account{max-width:min(370px,90vw);border:1px solid #cddbd8;border-radius:14px;color:#183e39;padding:24px}#account::backdrop{background:#183c3959}#account h2{margin:0}#account label,#account input{display:block;width:100%}#account label{margin:12px 0}#account input{box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #a3b4ae}#fields{margin-bottom:10px}#fields button:first-of-type{background:#24574e;color:white}</style>
 <main id="home"><section class="hero"><svg viewBox="0 0 420 240" fill="none" aria-hidden="true"><defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#60958d" stroke-width=".7"/></pattern></defs><path fill="url(#g)" d="M0 0h420v240H0z"/><g stroke="#a5ded0" stroke-width="2"><path d="M2 212Q125 217 207 120T422 17"/><path d="M35 239L354 0" stroke-dasharray="5 7"/></g><circle cx="207" cy="120" r="6" fill="#dcf4ad"/></svg><small>STUDY DESK</small><h1>我的复习台</h1><p>英语词卡 · 微积分 BC · 环境科学 · 化学</p><a id="resume" href="#words">开始背单词</a></section><h2>复习科目</h2><section class="grid" id="grid"></section></main><div id="desk" hidden></div>
 <script>const deskContent=[];</script>
@@ -240,6 +240,28 @@ function mergeProgress(base,local,remote,first=false){
   }
   cloud.onclick=()=>{panel.showModal();init().catch(()=>status('暂时连不上登录服务，请检查网络后重试。'))};
   byId('dismiss').onclick=()=>panel.close();
+  const resetButton=byId('reset-password');
+  resetButton.onclick=async()=>{
+    const email=form.elements.email;
+    if(!email.value.trim()){status('先填写注册复习台时用的邮箱。');email.focus();return}
+    if(!email.reportValidity())return;
+    const address=email.value.trim();
+    resetButton.disabled=true;
+    try{
+      status('正在请求重设邮件…');
+      await init();
+      auth.languageCode='zh-CN';
+      await lib.sendPasswordResetEmail(auth,address);
+      status('如果此邮箱已注册，重设链接会发到邮箱。请查看收件箱和垃圾邮件。');
+    }catch(err){
+      const messages={
+        'auth/user-not-found':'如果此邮箱已注册，重设链接会发到邮箱。请查看收件箱和垃圾邮件。',
+        'auth/too-many-requests':'重设请求太频繁，请稍后再试。',
+        'auth/invalid-email':'请检查邮箱地址。'
+      };
+      status(messages[err.code]||'暂时无法发送重设邮件，请稍后重试。');
+    }finally{resetButton.disabled=false}
+  };
   form.onsubmit=async e=>{
     e.preventDefault();const signup=e.submitter?.value==='signup';
     try{
